@@ -1,11 +1,16 @@
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
-  userId: {
+  userName: {
     type: String,
     unique: true,
     required: true,
     default: () => `fit_${nanoid(8)}` // e.g., fit_k4j8s9qp
+  },
+  clerkId: {
+    type: String,
+    required: true,
+    unique: true
   },
   name: {
     type: String,
@@ -14,17 +19,13 @@ const userSchema = new mongoose.Schema({
   },
   email: {
     type: String,
+    required: true,
     unique: true,
     sparse: true, // in case OAuth doesn't give email
     lowercase: true,
     trim: true
   },
-  oauthProvider: {
-    type: String // e.g., "google", "instagram"
-  },
-  oauthId: {
-    type: String // ID from OAuth provider
-  },
+
   profilePicture: String,
 
   age: {
@@ -53,16 +54,10 @@ const userSchema = new mongoose.Schema({
     }
   },
 
-  workoutPlans: [
+  workoutSplits: [
     {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "WorkoutPlan"
-    }
-  ],
-  workoutLogs: [
-    {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "WorkoutLog"
+      ref: "WorkoutSplitTemplate"
     }
   ],
 
