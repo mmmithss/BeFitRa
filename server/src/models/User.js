@@ -19,7 +19,6 @@ const userSchema = new mongoose.Schema({
   },
   email: {
     type: String,
-    required: true,
     unique: true,
     sparse: true, // in case OAuth doesn't give email
     lowercase: true,
@@ -71,6 +70,12 @@ const userSchema = new mongoose.Schema({
     {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User"
+    }
+  ],
+  customExercises: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CustomExercise"
     }
   ]
 }, {timestamps: true});

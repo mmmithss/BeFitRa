@@ -51,7 +51,13 @@ const WorkoutLogSchema = new mongoose.Schema({
   }, // true if shared as a post
   notes: {
     type: String
-  } // optional workout notes
+  }, // optional workout notes
+  date: {
+    type: Date,
+    default: Date.now
+  },
+  photo: String // optional
 }, {timestamps: true});
 
-export default mongoose.model("WorkoutLog", WorkoutLogSchema);
+const WorkoutLog = mongoose.model("WorkoutLog", WorkoutLogSchema);
+export default WorkoutLog;
