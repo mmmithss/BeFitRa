@@ -1,7 +1,7 @@
 import express from "express";
 import connectDB from "./config/db.connection.js";
-import {ENV} from "./config/env.config.js";
-import {clerkMiddleware} from "@clerk/express";
+import { ENV } from "./config/env.config.js";
+import { clerkMiddleware } from "@clerk/express";
 import cors from "cors";
 import userRoutes from "./routes/user.routes.js";
 
@@ -22,9 +22,11 @@ app.use("/api/users", userRoutes);
 const startServer = async () => {
   try {
     await connectDB();
-    app.listen(ENV.PORT, () => {
-      console.log(`Server running on port ${ENV.PORT} ...`);
-    });
+    if (ENV.NODE_ENV !== "production") {
+      app.listen(ENV.PORT, () => {
+        console.log(`Server running on port ${ENV.PORT} ...`);
+      });
+    }
   } catch (error) {
     console.log("Error in starting the server", error);
     process.exit(1);
