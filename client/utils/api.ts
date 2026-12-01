@@ -1,5 +1,7 @@
+import { useMemo, useRef } from "react";
 import { useAuth } from "@clerk/clerk-expo";
 import axios, { type AxiosInstance } from "axios";
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 import type {
   AnalyticsRange,
@@ -16,17 +18,41 @@ import type {
   WorkoutLog,
 } from "@/types/api";
 
-const DEFAULT_API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (__DEV__ && Platform.OS === "web"
-    ? "http://localhost:5000/api"
-    : "https://be-fit-ra-9alw.vercel.app/api");
+function resolveApiBaseUrl(): string {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL;
+  }
+
+  if (__DEV__) {
+    const devPort = process.env.EXPO_PUBLIC_API_PORT || "5001";
+    const hostUri =
+      Constants.expoConfig?.hostUri ??
+      (Constants as unknown as { manifest2?: { extra?: { expoGo?: { debuggerHost?: string } } } })
+        .manifest2?.extra?.expoGo?.debuggerHost;
+    const host = hostUri?.split(":")[0];
+    if (
+      host &&
+      (host === "localhost" ||
+        host === "127.0.0.1" ||
+        /^\d{1,3}(\.\d{1,3}){3}$/.test(host))
+    ) {
+      return `http://${host}:${devPort}/api`;
+    }
+    if (Platform.OS === "web") {
+      return `http://localhost:${devPort}/api`;
+    }
+  }
+
+  return "https://be-fit-ra-9alw.vercel.app/api";
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 export const createApiClient = (
   getToken: () => Promise<string | null>
 ): AxiosInstance => {
   const api = axios.create({
-    baseURL: DEFAULT_API_BASE_URL,
+    baseURL: API_BASE_URL,
     timeout: 15000,
   });
 
@@ -43,7 +69,10 @@ export const createApiClient = (
 
 export const useApiClient = (): AxiosInstance => {
   const { getToken } = useAuth();
-  return createApiClient(getToken);
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
+
+  return useMemo(() => createApiClient(() => getTokenRef.current()), []);
 };
 
 export const userApi = {

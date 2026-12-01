@@ -25,12 +25,15 @@ export default function UserProfile() {
 
   useFocusEffect(
     useCallback(() => {
-      refreshUser();
+      if (!currentUser) {
+        refreshUser();
+        return;
+      }
       notificationApi
         .getNotifications(api, { unreadOnly: true, limit: 1 })
         .then((res) => setUnreadCount(res.data.unreadCount))
         .catch(() => {});
-    }, [api, refreshUser])
+    }, [api, currentUser?._id, refreshUser])
   );
 
   const toggleMetricsPrivacy = async () => {

@@ -31,12 +31,14 @@ import {
   X,
 } from "lucide-react-native";
 import {
+  API_BASE_URL,
   exerciseApi,
   routineApi,
   useApiClient,
   workoutApi,
 } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
+import RestTimerBar from "@/components/RestTimerBar";
 import type {
   Exercise,
   SetType,
@@ -66,6 +68,7 @@ export default function NewWorkoutScreen() {
   const [log, setLog] = useState<WorkoutLog | null>(null);
   const [title, setTitle] = useState("Gym Workout");
   const [initializing, setInitializing] = useState(true);
+  const [initError, setInitError] = useState<string | null>(null);
   const [savingFinish, setSavingFinish] = useState(false);
 
   // Elapsed workout timer (starts immediately)
@@ -74,6 +77,7 @@ export default function NewWorkoutScreen() {
 
   // Rest countdown timer
   const [restRemaining, setRestRemaining] = useState<number | null>(null);
+  const [restTotal, setRestTotal] = useState<number>(120);
   const [restCategory, setRestCategory] = useState<"compound" | "other">(
     "other"
   );
@@ -126,30 +130,35 @@ export default function NewWorkoutScreen() {
     setDraftInputs(next);
   };
 
+  const startSession = async () => {
+    setInitializing(true);
+    setInitError(null);
+    try {
+      if (!currentUser) {
+        await refreshUser();
+      }
+      const res = routineId
+        ? await workoutApi.startFromRoutine(api, String(routineId))
+        : await workoutApi.start(api, { title: "Gym Workout" });
+      setLog(res.data.log);
+      setTitle(res.data.log.title);
+      setRoutineName(res.data.log.title);
+      hydrateDrafts(res.data.log);
+    } catch {
+      setInitError(
+        `Could not start workout session. Verify backend is reachable at ${API_BASE_URL}.`
+      );
+    } finally {
+      setInitializing(false);
+    }
+  };
+
   // Start workout immediately on screen load
   useEffect(() => {
     if (hasInitializedRef.current) return;
     hasInitializedRef.current = true;
-
-    const init = async () => {
-      try {
-        const res = routineId
-          ? await workoutApi.startFromRoutine(api, String(routineId))
-          : await workoutApi.start(api, { title: "Gym Workout" });
-        setLog(res.data.log);
-        setTitle(res.data.log.title);
-        setRoutineName(res.data.log.title);
-        hydrateDrafts(res.data.log);
-      } catch (err) {
-        console.error("Failed to start workout:", err);
-        Alert.alert("Error", "Could not start workout session.");
-        router.back();
-      } finally {
-        setInitializing(false);
-      }
-    };
-    init();
-  }, [api, routineId]);
+    startSession();
+  }, []);
 
   // Workout elapsed timer
   useEffect(() => {
@@ -244,6 +253,7 @@ export default function NewWorkoutScreen() {
     setRestCategory(isCompound ? "compound" : "other");
     setRestExerciseName(exerciseEntry.exerciseName);
     setRestFinishedAlert(false);
+    setRestTotal(seconds);
     setRestRemaining(seconds);
   };
 
@@ -427,6 +437,33 @@ export default function NewWorkoutScreen() {
     );
   }
 
+  if (initError) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center bg-black px-6">
+        <Text className="text-lg font-bold text-white">
+          Unable to Start Workout
+        </Text>
+        <Text className="mt-2 text-center text-xs text-neutral-400">
+          {initError}
+        </Text>
+        <View className="mt-5 flex-row gap-3">
+          <TouchableOpacity
+            onPress={() => router.back()}
+            className="rounded-full border border-neutral-700 px-5 py-2.5"
+          >
+            <Text className="font-semibold text-white">Go Back</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={startSession}
+            className="rounded-full bg-white px-5 py-2.5"
+          >
+            <Text className="font-bold text-black">Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-black">
       {/* Top Header with Live Elapsed Timer */}
@@ -483,35 +520,43 @@ export default function NewWorkoutScreen() {
 
       {/* Instant PR Notification Banner */}
       {prBanner && (
-        <View className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl border border-amber-500/60 bg-amber-500/20 px-4 py-3">
-          <Trophy size={22} color="#fbbf24" />
-          <View className="flex-1">
-            <Text className="text-sm font-extrabold text-amber-300">
-              NEW PERSONAL RECORD!
-            </Text>
-            <Text className="text-xs text-amber-100">
-              {prBanner.exerciseName}
-              {prBanner.newBestWeight
-                ? ` · ${prBanner.newBestWeight} ${prBanner.unit} (prev ${prBanner.previousBestWeight} ${prBanner.unit})`
-                : ""}
-            </Text>
+        <View className="mx-4 mt-3 flex-row items-center justify-between gap-3 rounded-2xl border border-amber-500/60 bg-amber-500/20 px-4 py-3">
+          <View className="flex-1 min-w-0 flex-row items-center gap-3">
+            <Trophy size={20} color="#fbbf24" />
+            <View className="flex-1 min-w-0">
+              <Text className="text-sm font-extrabold text-amber-300">
+                NEW PERSONAL RECORD!
+              </Text>
+              <Text className="text-xs leading-4 text-amber-100">
+                {prBanner.exerciseName}
+                {prBanner.newBestWeight
+                  ? ` · ${prBanner.newBestWeight} ${prBanner.unit} (prev ${prBanner.previousBestWeight} ${prBanner.unit})`
+                  : ""}
+              </Text>
+            </View>
           </View>
-          <TouchableOpacity onPress={() => setPrBanner(null)}>
+          <TouchableOpacity
+            onPress={() => setPrBanner(null)}
+            className="shrink-0 p-1"
+          >
             <X size={16} color="#fbbf24" />
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Rest Complete Alert Banner */}
+      {/* Rest Complete Alert Banner (responsive across all screen widths) */}
       {restFinishedAlert && (
-        <View className="mx-4 mt-3 flex-row items-center justify-between rounded-2xl border border-cyan-500/50 bg-cyan-500/20 px-4 py-2.5">
-          <View className="flex-row items-center gap-2">
+        <View className="mx-4 mt-3 flex-row items-center justify-between gap-2 rounded-2xl border border-cyan-500/50 bg-cyan-500/20 px-4 py-3">
+          <View className="flex-1 min-w-0 flex-row items-center gap-2.5 pr-1">
             <BellRing size={18} color="#22d3ee" />
-            <Text className="text-xs font-bold text-cyan-200">
+            <Text className="flex-1 text-xs font-bold leading-4 text-cyan-200">
               Rest finished! Ready for your next set on {restExerciseName}.
             </Text>
           </View>
-          <TouchableOpacity onPress={() => setRestFinishedAlert(false)}>
+          <TouchableOpacity
+            onPress={() => setRestFinishedAlert(false)}
+            className="shrink-0 p-1"
+          >
             <X size={16} color="#22d3ee" />
           </TouchableOpacity>
         </View>
@@ -520,7 +565,7 @@ export default function NewWorkoutScreen() {
       {/* Exercise Cards List */}
       <ScrollView
         className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 140 }}
+        contentContainerStyle={{ paddingBottom: 180 }}
       >
         {!log || log.exercises.length === 0 ? (
           <View className="mt-12 items-center rounded-2xl border border-dashed border-neutral-800 px-6 py-12">
@@ -714,45 +759,23 @@ export default function NewWorkoutScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Sticky Rest Countdown Bar */}
+      {/* Sticky Rest Countdown Bar with SVG Border Progress & 10s Yellow Pulse */}
       {restRemaining !== null && (
-        <View className="absolute bottom-4 left-4 right-4 flex-row items-center justify-between rounded-2xl border border-cyan-500/40 bg-neutral-950 px-4 py-3 shadow-lg">
-          <View className="flex-row items-center gap-2.5">
-            <Timer size={20} color="#22d3ee" />
-            <View>
-              <Text className="text-lg font-extrabold text-white">
-                {formatClock(restRemaining)}
-              </Text>
-              <Text className="text-[11px] text-neutral-400">
-                Rest ({restCategory}) · {restExerciseName}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-center gap-2">
-            <TouchableOpacity
-              onPress={() =>
-                setRestRemaining((r) => (r !== null ? Math.max(5, r - 15) : null))
-              }
-              className="rounded-lg bg-neutral-800 px-2.5 py-1.5"
-            >
-              <Text className="text-xs font-bold text-white">-15s</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() =>
-                setRestRemaining((r) => (r !== null ? r + 15 : null))
-              }
-              className="rounded-lg bg-neutral-800 px-2.5 py-1.5"
-            >
-              <Text className="text-xs font-bold text-white">+15s</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setRestRemaining(null)}
-              className="rounded-lg bg-cyan-500 px-3 py-1.5"
-            >
-              <Text className="text-xs font-bold text-black">Skip</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <RestTimerBar
+          remaining={restRemaining}
+          total={restTotal}
+          category={restCategory}
+          exerciseName={restExerciseName}
+          onAdjust={(delta) => {
+            setRestRemaining((prev) => {
+              if (prev === null) return null;
+              const next = Math.max(5, prev + delta);
+              setRestTotal((t) => Math.max(t, next));
+              return next;
+            });
+          }}
+          onSkip={() => setRestRemaining(null)}
+        />
       )}
 
       {/* Exercise Picker Modal */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Text,
@@ -16,6 +16,7 @@ import Svg, {
 } from "react-native-svg";
 import { TrendingUp } from "lucide-react-native";
 import { useApiClient, workoutApi } from "@/utils/api";
+import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
 import type { AnalyticsRange, WorkoutAnalyticsResponse } from "@/types/api";
 
 const RANGES: Array<{ key: AnalyticsRange; label: string }> = [
@@ -32,29 +33,35 @@ export default function WorkoutTrendChart({
   initialRange?: AnalyticsRange;
 }) {
   const api = useApiClient();
+  const { currentUser } = useWorkoutPreferences();
   const { width } = useWindowDimensions();
   const [range, setRange] = useState<AnalyticsRange>(initialRange);
   const [analytics, setAnalytics] = useState<WorkoutAnalyticsResponse | null>(
     null
   );
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const fetchAnalytics = useCallback(async () => {
+    if (!currentUser) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setFailed(false);
+    try {
+      const res = await workoutApi.getAnalytics(api, range);
+      setAnalytics(res.data.analytics);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [api, currentUser?._id, range]);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    workoutApi
-      .getAnalytics(api, range)
-      .then((res) => {
-        if (active) setAnalytics(res.data.analytics);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [api, range]);
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
   const chartWidth = Math.max(260, Math.min(width - 64, 520));
   const chartHeight = 160;
@@ -124,10 +131,18 @@ export default function WorkoutTrendChart({
         <View className="h-[180px] items-center justify-center">
           <ActivityIndicator color="#22d3ee" />
         </View>
-      ) : !analytics ? (
-        <Text className="mt-4 text-xs text-neutral-400">
-          Unable to load workout analytics.
-        </Text>
+      ) : failed || !analytics ? (
+        <View className="mt-4 items-start gap-2">
+          <Text className="text-xs text-neutral-400">
+            Unable to load workout analytics right now.
+          </Text>
+          <TouchableOpacity
+            onPress={fetchAnalytics}
+            className="rounded-lg bg-neutral-800 px-3 py-1.5"
+          >
+            <Text className="text-xs font-semibold text-white">Retry</Text>
+          </TouchableOpacity>
+        </View>
       ) : (
         <>
           <Text className="mt-2 text-xs leading-5 text-neutral-300">

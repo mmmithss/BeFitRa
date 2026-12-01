@@ -10,15 +10,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { Calendar, Dumbbell, Play, Plus, Trophy } from "lucide-react-native";
 import { routineApi, useApiClient, workoutApi } from "@/utils/api";
+import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
 import type { Routine, WorkoutLog } from "@/types/api";
 
 export default function Workout() {
   const api = useApiClient();
+  const { currentUser } = useWorkoutPreferences();
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [recentLogs, setRecentLogs] = useState<WorkoutLog[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
+    if (!currentUser) {
+      setLoading(false);
+      return;
+    }
     try {
       const [routineRes, logsRes] = await Promise.all([
         routineApi.getRoutines(api),
@@ -33,7 +39,7 @@ export default function Workout() {
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, currentUser?._id]);
 
   useFocusEffect(
     useCallback(() => {

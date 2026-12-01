@@ -19,37 +19,52 @@ import {
   Trash2,
 } from "lucide-react-native";
 import { useUserSync } from "@/hooks/useUserSync";
-import { routineApi, useApiClient } from "@/utils/api";
+import { API_BASE_URL, routineApi, useApiClient } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
 import type { Routine } from "@/types/api";
+import axios from "axios";
 
 export default function Home() {
   useUserSync();
   const api = useApiClient();
-  const { currentUser, refreshUser } = useWorkoutPreferences();
+  const { currentUser, isLoadingUser, refreshUser } = useWorkoutPreferences();
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadHomeData = useCallback(async () => {
+  const loadRoutines = useCallback(async () => {
+    if (!currentUser) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    setLoadError(null);
     try {
-      const [routineRes] = await Promise.all([
-        routineApi.getRoutines(api),
-        refreshUser(),
-      ]);
-      setRoutines(routineRes.data.routines);
+      const routineRes = await routineApi.getRoutines(api);
+      setRoutines(routineRes.data.routines ?? []);
     } catch (err) {
-      console.error("Failed to load routines:", err);
+      if (axios.isAxiosError(err) && err.response?.status === 404) {
+        setRoutines([]);
+      } else {
+        setLoadError(
+          `Could not reach backend (${API_BASE_URL}). Make sure the server is running.`
+        );
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [api, refreshUser]);
+  }, [api, currentUser]);
 
   useFocusEffect(
     useCallback(() => {
-      loadHomeData();
-    }, [loadHomeData])
+      if (currentUser) {
+        loadRoutines();
+      } else if (!isLoadingUser) {
+        setLoading(false);
+      }
+    }, [currentUser, isLoadingUser, loadRoutines])
   );
 
   const handleDeleteRoutine = (routine: Routine) => {
@@ -86,9 +101,10 @@ export default function Home() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => {
+            onRefresh={async () => {
               setRefreshing(true);
-              loadHomeData();
+              await refreshUser();
+              await loadRoutines();
             }}
             tintColor="#ffffff"
           />
@@ -148,7 +164,22 @@ export default function Home() {
           )}
         </View>
 
-        {loading ? (
+        {loadError && (
+          <View className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+            <Text className="text-xs text-amber-200">{loadError}</Text>
+            <TouchableOpacity
+              onPress={() => {
+                setLoading(true);
+                refreshUser().then(loadRoutines);
+              }}
+              className="mt-2 self-start rounded-lg bg-amber-400 px-3 py-1"
+            >
+              <Text className="text-xs font-bold text-black">Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {loading || isLoadingUser ? (
           <View className="mt-10 items-center">
             <ActivityIndicator color="#ffffff" />
           </View>
@@ -163,7 +194,10 @@ export default function Home() {
             <View className="mb-3 rounded-full border border-neutral-700 bg-neutral-900/70 p-3">
               <Plus size={26} color="#ffffff" />
             </View>
-            <Text className="text-lg font-bold text-white">Make a Routine</Text>
+            <Text className="text-lg font-bold text-white">No routines yet</Text>
+            <Text className="mt-0.5 text-sm font-semibold text-neutral-300">
+              Make a Routine
+            </Text>
             <Text className="mt-1 text-center text-xs text-neutral-400">
               Save your gym machines & exercises so you never have to re-add them
             </Text>

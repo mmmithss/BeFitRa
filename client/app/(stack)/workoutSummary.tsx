@@ -1,24 +1,31 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
+  Share,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ViewShot, { type ViewShotRef } from "react-native-view-shot";
+import * as Sharing from "expo-sharing";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   CheckCircle2,
   Flame,
+  Layers,
+  Send,
   Share2,
   Trophy,
 } from "lucide-react-native";
 import { useApiClient, workoutApi } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
 import WorkoutTrendChart from "@/components/WorkoutTrendChart";
+import WorkoutShareSticker from "@/components/WorkoutShareSticker";
 import type { WorkoutLog } from "@/types/api";
 
 export default function WorkoutSummaryScreen() {
@@ -26,11 +33,15 @@ export default function WorkoutSummaryScreen() {
   const { logId } = useLocalSearchParams<{ logId: string }>();
   const { currentUser } = useWorkoutPreferences();
 
+  const stickerRef = useRef<ViewShotRef>(null);
+
   const [log, setLog] = useState<WorkoutLog | null>(null);
   const [loading, setLoading] = useState(true);
   const [caption, setCaption] = useState("");
-  const [sharing, setSharing] = useState(false);
-  const [shared, setShared] = useState(false);
+  const [sharingToApps, setSharingToApps] = useState(false);
+  const [postingFeed, setPostingFeed] = useState(false);
+  const [sharedToFeed, setSharedToFeed] = useState(false);
+  const [glassTheme, setGlassTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
     if (!logId) return;
@@ -38,27 +49,65 @@ export default function WorkoutSummaryScreen() {
       .getLogById(api, String(logId))
       .then((res) => {
         setLog(res.data.log);
-        setShared(res.data.log.isPosted);
+        setSharedToFeed(res.data.log.isPosted);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [api, logId]);
 
-  const handleShare = async () => {
+  const unitLabel =
+    currentUser?.preferences?.unitSystem === "imperial" ? "lbs" : "kg";
+  const streakCount = currentUser?.streak?.current ?? 1;
+
+  const handleShareStickerToApps = async () => {
+    if (!log || !stickerRef.current) return;
+    setSharingToApps(true);
+    try {
+      const captured = await stickerRef.current.capture();
+      if (Platform.OS === "web") {
+        const link = document.createElement("a");
+        link.href = captured;
+        link.download = `befitraa-${log.title.toLowerCase().replace(/\s+/g, "-")}.png`;
+        link.click();
+        return;
+      }
+
+      const canShareFiles = await Sharing.isAvailableAsync();
+      if (canShareFiles) {
+        await Sharing.shareAsync(captured, {
+          mimeType: "image/png",
+          dialogTitle: "Share Workout Sticker (Instagram, WhatsApp, ...)",
+          UTI: "public.png",
+        });
+      } else {
+        await Share.share({
+          message: `${log.title} · ${log.duration}m · ${Math.round(log.summary.totalVolume)} ${unitLabel} · ${log.summary.workingSets} sets`,
+        });
+      }
+    } catch {
+      Alert.alert(
+        "Share Error",
+        "Could not generate the transparent workout sticker."
+      );
+    } finally {
+      setSharingToApps(false);
+    }
+  };
+
+  const handlePostToFeed = async () => {
     if (!log) return;
-    setSharing(true);
+    setPostingFeed(true);
     try {
       await workoutApi.shareWorkout(api, log._id, {
         caption: caption.trim() || `Completed ${log.title}!`,
         visibility: "public",
         shareStyle: "strava-overlay",
       });
-      setShared(true);
-      Alert.alert("Shared!", "Your workout summary card is now posted.");
+      setSharedToFeed(true);
     } catch {
-      Alert.alert("Error", "Could not share workout.");
+      Alert.alert("Error", "Could not post workout to feed.");
     } finally {
-      setSharing(false);
+      setPostingFeed(false);
     }
   };
 
@@ -88,7 +137,7 @@ export default function WorkoutSummaryScreen() {
           <View className="mt-3 flex-row items-center gap-2 rounded-full border border-orange-500/40 bg-orange-500/15 px-4 py-1.5">
             <Flame size={16} color="#f97316" fill="#f97316" />
             <Text className="text-sm font-bold text-orange-400">
-              {currentUser?.streak?.current ?? 1} Day Streak
+              {streakCount} Day Streak
             </Text>
           </View>
         </View>
@@ -120,42 +169,118 @@ export default function WorkoutSummaryScreen() {
           </View>
         )}
 
-        {/* Last 1 Month Graphical Trend Summary */}
-        <View className="mt-5">
-          <WorkoutTrendChart initialRange="1m" />
-        </View>
-
-        {/* Quick Share Card Box */}
+        {/* Transparent Overlay Sticker Builder (Instagram / WhatsApp / Video Overlay) */}
         {log && (
           <View className="mt-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-4">
-            <Text className="text-sm font-bold text-white">
-              Share Workout Card
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-2">
+                <Layers size={17} color="#38bdf8" />
+                <Text className="text-sm font-bold text-white">
+                  Story Overlay Sticker (Transparent PNG)
+                </Text>
+              </View>
+              <View className="flex-row rounded-lg bg-neutral-900 p-0.5">
+                {(["dark", "light"] as const).map((mode) => (
+                  <TouchableOpacity
+                    key={mode}
+                    onPress={() => setGlassTheme(mode)}
+                    className={`rounded-md px-2 py-1 ${
+                      glassTheme === mode ? "bg-white" : ""
+                    }`}
+                  >
+                    <Text
+                      className={`text-[10px] font-bold capitalize ${
+                        glassTheme === mode ? "text-black" : "text-neutral-400"
+                      }`}
+                    >
+                      {mode}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            <Text className="mt-1 text-xs text-neutral-400">
+              Transparent background with translucent workout boxes — share to Instagram Stories, WhatsApp, or place over any photo/video.
             </Text>
+
+            {/* Preview Canvas (checkerboard-tinted backdrop outside ViewShot so captured PNG stays transparent) */}
+            <View
+              style={{
+                backgroundColor: "#1f2937",
+                borderRadius: 16,
+                marginTop: 12,
+                borderWidth: 1,
+                borderColor: "#374151",
+                overflow: "hidden",
+              }}
+            >
+              <ViewShot
+                ref={stickerRef}
+                options={{
+                  format: "png",
+                  quality: 1,
+                  result: Platform.OS === "web" ? "data-uri" : "tmpfile",
+                }}
+                style={{ backgroundColor: "transparent" }}
+              >
+                <WorkoutShareSticker
+                  log={log}
+                  streakCurrent={streakCount}
+                  unitLabel={unitLabel}
+                  glassTheme={glassTheme}
+                />
+              </ViewShot>
+            </View>
+
+            {/* Native Share Sheet Button -> Instagram, WhatsApp, Messages, etc. */}
+            <TouchableOpacity
+              onPress={handleShareStickerToApps}
+              disabled={sharingToApps}
+              className="mt-3 flex-row items-center justify-center rounded-xl bg-sky-400 py-3"
+            >
+              <Share2 size={16} color="#000000" />
+              <Text className="ml-2 text-sm font-extrabold text-black">
+                {sharingToApps
+                  ? "Generating Transparent PNG..."
+                  : "Share Sticker to Instagram / WhatsApp"}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Secondary In-App Feed Post */}
             <TextInput
               value={caption}
               onChangeText={setCaption}
-              placeholder="Add a caption for your feed..."
+              placeholder="Optional caption for BeFitRaa feed..."
               placeholderTextColor="#525252"
-              className="mt-2 rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2.5 text-sm text-white"
+              className="mt-3 rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2.5 text-sm text-white"
             />
             <TouchableOpacity
-              onPress={handleShare}
-              disabled={sharing || shared}
-              className={`mt-3 flex-row items-center justify-center rounded-xl py-2.5 ${
-                shared ? "bg-neutral-800" : "bg-white"
+              onPress={handlePostToFeed}
+              disabled={postingFeed || sharedToFeed}
+              className={`mt-2.5 flex-row items-center justify-center rounded-xl py-2.5 ${
+                sharedToFeed ? "bg-neutral-800" : "border border-neutral-700 bg-neutral-900"
               }`}
             >
-              <Share2 size={15} color={shared ? "#a3a3a3" : "#000000"} />
+              <Send size={14} color={sharedToFeed ? "#737373" : "#ffffff"} />
               <Text
-                className={`ml-2 text-sm font-bold ${
-                  shared ? "text-neutral-400" : "text-black"
+                className={`ml-2 text-xs font-bold ${
+                  sharedToFeed ? "text-neutral-400" : "text-white"
                 }`}
               >
-                {shared ? "Shared to Feed" : sharing ? "Sharing..." : "Post Summary Card"}
+                {sharedToFeed
+                  ? "Posted to BeFitRaa Feed"
+                  : postingFeed
+                    ? "Posting..."
+                    : "Also Post to BeFitRaa Feed"}
               </Text>
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Last 1 Month Graphical Trend Summary */}
+        <View className="mt-5">
+          <WorkoutTrendChart initialRange="1m" />
+        </View>
 
         <TouchableOpacity
           onPress={() => router.replace("/(tabs)")}
