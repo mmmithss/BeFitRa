@@ -28,7 +28,11 @@ const TabsLayout = () => {
         options={{
           title: "",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="home" size={size} color={color} />
+            <Feather
+              name="home"
+              size={size}
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
         }}
       />
@@ -37,7 +41,11 @@ const TabsLayout = () => {
         options={{
           title: "",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="activity" size={size} color={color} />
+            <Feather
+              name="activity"
+              size={size}
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
         }}
       />
@@ -46,7 +54,11 @@ const TabsLayout = () => {
         options={{
           title: "",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="user" size={size} color={color} />
+            <Feather
+              name="user"
+              size={size}
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
         }}
       />
