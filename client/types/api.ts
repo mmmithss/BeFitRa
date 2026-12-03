@@ -45,11 +45,13 @@ export interface UserProfile {
 
 export interface Exercise {
   _id: string;
+  sourceId?: string;
   name: string;
   slug: string;
   description: string;
   instructions: string[];
   imageUrl: string;
+  images?: string[];
   primaryMuscle: string;
   secondaryMuscles: string[];
   equipment: string[];
@@ -94,6 +96,7 @@ export interface WorkoutExerciseLog {
   primaryMuscle?: string;
   category?: ExerciseCategory;
   imageUrl?: string;
+  images?: string[];
   notes?: string;
   sets: WorkoutSet[];
 }
@@ -167,6 +170,7 @@ export interface RoutineExercise {
   primaryMuscle?: string;
   category?: ExerciseCategory;
   imageUrl?: string;
+  images?: string[];
   variation?: string;
   notes?: string;
   targetSets: RoutineTargetSet[];

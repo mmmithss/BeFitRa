@@ -9,15 +9,14 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import {
-  Dumbbell,
   Flame,
   Play,
   Plus,
   Trash2,
 } from "lucide-react-native";
+import ExercisePoseImage from "@/components/ExercisePoseImage";
 import { useUserSync } from "@/hooks/useUserSync";
 import { API_BASE_URL, routineApi, useApiClient } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
@@ -228,24 +227,19 @@ export default function Home() {
                   </TouchableOpacity>
                 </View>
 
-                {/* Machine / Exercise summary list with temporary picture or GIF icon */}
+                {/* Machine / Exercise summary list with yuhonas pose images */}
                 <View className="mt-3 gap-2">
                   {routine.exercises.map((ex, idx) => (
                     <View
                       key={`${ex.exerciseId}-${idx}`}
                       className="flex-row items-center gap-3 rounded-xl bg-neutral-900/80 p-2"
                     >
-                      {ex.imageUrl ? (
-                        <Image
-                          source={{ uri: ex.imageUrl }}
-                          style={{ width: 42, height: 42, borderRadius: 10 }}
-                          contentFit="cover"
-                        />
-                      ) : (
-                        <View className="h-[42px] w-[42px] items-center justify-center rounded-xl bg-neutral-800">
-                          <Dumbbell size={18} color="#a3a3a3" />
-                        </View>
-                      )}
+                      <ExercisePoseImage
+                        imageUrl={ex.imageUrl}
+                        images={ex.images}
+                        size={42}
+                        borderRadius={10}
+                      />
                       <View className="flex-1">
                         <Text
                           numberOfLines={1}

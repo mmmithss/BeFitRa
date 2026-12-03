@@ -8,5 +8,15 @@ export default function AuthRoutesLayout() {
     return <Redirect href={"/(tabs)"} />;
   }
 
-  return <Stack />;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        gestureEnabled: true,
+        fullScreenGestureEnabled: true,
+        animation: "slide_from_right",
+        contentStyle: { backgroundColor: "#1a1a1a" },
+      }}
+    />
+  );
 }

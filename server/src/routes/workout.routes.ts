@@ -10,6 +10,7 @@ import {
   getAnalytics,
   getExercisePR,
   getLogs,
+  getMyWorkoutSummary,
   getPreviousOfExercise,
   getWorkoutLogById,
   logCompletedWorkout,
@@ -44,8 +45,9 @@ const router = Router();
 
 router.use(protectRoute, attachCurrentUser);
 
-// Analytics
+// Analytics & Summary
 router.get("/analytics", validateQuery(analyticsQuerySchema), getAnalytics);
+router.get("/summary", validateQuery(analyticsQuerySchema), getMyWorkoutSummary);
 
 // Logs CRUD & end-of-session logging
 router.get("/logs", validateQuery(paginationQuerySchema), getLogs);

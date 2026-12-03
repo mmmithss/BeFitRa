@@ -15,6 +15,7 @@ export interface IRoutineExercise {
   primaryMuscle?: string;
   category?: "compound" | "isolation" | "cardio" | "core";
   imageUrl?: string;
+  images?: string[];
   variation?: string;
   notes?: string;
   targetSets: IRoutineTargetSet[];
@@ -90,6 +91,10 @@ const RoutineExerciseSchema = new mongoose.Schema<IRoutineExercise>(
     imageUrl: {
       type: String,
       trim: true,
+    },
+    images: {
+      type: [String],
+      default: [],
     },
     variation: {
       type: String,

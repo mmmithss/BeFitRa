@@ -82,6 +82,11 @@ export const userApi = {
     ),
   getMe: (api: AxiosInstance) =>
     api.get<{ success: boolean; user: UserProfile }>("/users/me"),
+  getMyStreak: (api: AxiosInstance) =>
+    api.get<{
+      success: boolean;
+      streak: UserStreak & { weeklyGoalDays: number; isActive: boolean };
+    }>("/users/me/streak"),
   getProfile: (api: AxiosInstance, userName: string) =>
     api.get<{ success: boolean; user: UserProfile }>(
       `/users/profile/${encodeURIComponent(userName)}`
@@ -241,6 +246,14 @@ export const workoutApi = {
       "/workouts/analytics",
       { params: { range } }
     ),
+  getSummary: (api: AxiosInstance, range: AnalyticsRange = "1m") =>
+    api.get<{
+      success: boolean;
+      user: Partial<UserProfile>;
+      streak: UserStreak & { weeklyGoalDays: number; isActive: boolean };
+      analytics: WorkoutAnalyticsResponse;
+      recentWorkouts: WorkoutLog[];
+    }>("/workouts/summary", { params: { range } }),
   shareWorkout: (
     api: AxiosInstance,
     logId: string,
@@ -306,4 +319,25 @@ export const notificationApi = {
     api.patch<{ success: boolean; modifiedCount: number }>(
       "/notifications/read-all"
     ),
+};
+
+export const publicApi = {
+  getSummary: (userName: string, range: AnalyticsRange = "1m") =>
+    axios.get<{
+      success: boolean;
+      user: Partial<UserProfile>;
+      streak: UserStreak & { weeklyGoalDays: number; isActive: boolean };
+      analytics: WorkoutAnalyticsResponse;
+      recentSharedWorkouts: unknown[];
+    }>(`${API_BASE_URL}/public/summary/${encodeURIComponent(userName)}`, {
+      params: { range },
+    }),
+  getStreak: (userName: string) =>
+    axios.get<{
+      success: boolean;
+      userName: string;
+      name: string;
+      profilePicture?: string;
+      streak: UserStreak & { weeklyGoalDays: number; isActive: boolean };
+    }>(`${API_BASE_URL}/public/streak/${encodeURIComponent(userName)}`),
 };

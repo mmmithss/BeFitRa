@@ -224,7 +224,10 @@ describe("Gym Exercise Catalog & Custom Exercises", () => {
     );
     expect(res.status).toBe(200);
     expect(res.body.exercises.length).toBeGreaterThanOrEqual(1);
-    expect(res.body.exercises[0].imageUrl).toContain("https://placehold.co/");
+    expect(res.body.exercises[0].imageUrl).toContain(
+      "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
+    );
+    expect(res.body.exercises[0].images.length).toBeGreaterThanOrEqual(2);
     expect(res.body.exercises[0].isGymAvailable).toBe(true);
   });
 
@@ -696,5 +699,93 @@ describe("Routines, Splits & Strava/Instagram-Style Workout Sharing", () => {
     dbUser!.streak.lastWorkoutDate = new Date(Date.now() - 4 * 86_400_000);
     const evaluatedBroken = evaluateUserStreak(dbUser!);
     expect(evaluatedBroken.current).toBe(0);
+  });
+
+  it("exposes cross-site public and authenticated summary & streak APIs while preserving privacy", async () => {
+    const userA = await syncTestUser("clerk_user_a");
+    await seedGymExercises();
+    const bench = await Exercise.findOne({ slug: "barbell-bench-press" });
+
+    // Set private height/weight on User A
+    await request(app)
+      .put("/api/users/profile")
+      .set("x-test-clerk-id", "clerk_user_a")
+      .send({
+        height: 180,
+        weight: 78,
+        isBodyMetricsPublic: false,
+        preferences: { weeklyGoalDays: 4 },
+      });
+
+    // Log 1 private workout and 1 public shared workout
+    await request(app)
+      .post("/api/workouts/logs")
+      .set("x-test-clerk-id", "clerk_user_a")
+      .send({
+        title: "Private Push",
+        duration: 40,
+        exercises: [
+          {
+            exerciseId: bench!._id.toString(),
+            exerciseModel: "Exercise",
+            sets: [{ type: "working", weight: 80, reps: 8, isCompleted: true }],
+          },
+        ],
+      });
+
+    const sharedLogRes = await request(app)
+      .post("/api/workouts/logs")
+      .set("x-test-clerk-id", "clerk_user_a")
+      .send({
+        title: "Public Bench",
+        duration: 45,
+        exercises: [
+          {
+            exerciseId: bench!._id.toString(),
+            exerciseModel: "Exercise",
+            sets: [{ type: "working", weight: 85, reps: 6, isCompleted: true }],
+          },
+        ],
+      });
+
+    await request(app)
+      .post(`/api/workouts/logs/${sharedLogRes.body.log._id}/share`)
+      .set("x-test-clerk-id", "clerk_user_a")
+      .send({ caption: "Shared!", visibility: "public" });
+
+    // 1. Public Summary API (no auth required, safe for external sites)
+    const pubSummary = await request(app).get(
+      `/api/public/summary/${userA.userName}?range=1m`
+    );
+    expect(pubSummary.status).toBe(200);
+    expect(pubSummary.headers["access-control-allow-origin"]).toBe("*");
+    expect(pubSummary.body.user.height).toBeUndefined();
+    expect(pubSummary.body.user.weight).toBeUndefined();
+    expect(pubSummary.body.streak.current).toBeGreaterThanOrEqual(1);
+    expect(pubSummary.body.analytics.totals.totalWorkouts).toBe(2);
+    expect(pubSummary.body.recentSharedWorkouts).toHaveLength(1);
+    expect(pubSummary.body.recentSharedWorkouts[0].title).toBe("Public Bench");
+
+    // 2. Public Streak API (no auth required)
+    const pubStreak = await request(app).get(
+      `/api/public/streak/${userA.userName}`
+    );
+    expect(pubStreak.status).toBe(200);
+    expect(pubStreak.body.streak.current).toBeGreaterThanOrEqual(1);
+    expect(pubStreak.body.streak.weeklyGoalDays).toBe(4);
+    expect(pubStreak.body.streak.isActive).toBe(true);
+
+    // 3. Authenticated Summary & Streak APIs
+    const mySummary = await request(app)
+      .get("/api/workouts/summary?range=1m")
+      .set("x-test-clerk-id", "clerk_user_a");
+    expect(mySummary.status).toBe(200);
+    expect(mySummary.body.recentWorkouts).toHaveLength(2);
+
+    const myStreak = await request(app)
+      .get("/api/users/me/streak")
+      .set("x-test-clerk-id", "clerk_user_a");
+    expect(myStreak.status).toBe(200);
+    expect(myStreak.body.streak.current).toBeGreaterThanOrEqual(1);
   });
 });

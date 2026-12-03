@@ -15,6 +15,8 @@ import {
   getWorkoutAnalytics,
   type AnalyticsRange,
 } from "../services/analytics.service.js";
+import { evaluateUserStreak } from "../services/streak.service.js";
+import { computeAgeFromDOB } from "../models/User.js";
 import { devLog } from "../utils/devLogger.js";
 import { AppError } from "../utils/errors.js";
 import type { CreateCompletedWorkoutLogInput } from "../schemas/validation.schemas.js";
@@ -126,6 +128,7 @@ export const logCompletedWorkout = asyncHandler(async (req, res) => {
         primaryMuscle: info.primaryMuscle,
         category: info.category,
         imageUrl: info.imageUrl,
+        images: info.images,
         notes: entry.notes,
         sets: entry.sets.map((s, idx) => ({
           type: s.type,
@@ -233,7 +236,8 @@ export const startWorkoutFromRoutine = asyncHandler(async (req, res) => {
       );
       let category = rx.category;
       let imageUrl = rx.imageUrl;
-      if (!category || !imageUrl) {
+      let images = rx.images;
+      if (!category || !imageUrl || !images || images.length === 0) {
         try {
           const resolved = await resolveAndValidateExercise(
             rx.exerciseId,
@@ -242,6 +246,7 @@ export const startWorkoutFromRoutine = asyncHandler(async (req, res) => {
           );
           category = category ?? resolved.category;
           imageUrl = imageUrl ?? resolved.imageUrl;
+          images = images && images.length > 0 ? images : resolved.images;
         } catch {
           // Keep existing stored values if exercise lookup fails
         }
@@ -254,6 +259,7 @@ export const startWorkoutFromRoutine = asyncHandler(async (req, res) => {
         primaryMuscle: rx.primaryMuscle,
         category: category ?? "isolation",
         imageUrl,
+        images: images ?? (imageUrl ? [imageUrl] : []),
         notes: rx.notes,
         sets: rx.targetSets.map((ts, idx) => ({
           type: ts.type,
@@ -319,6 +325,7 @@ export const addExerciseToLog = asyncHandler(async (req, res) => {
     primaryMuscle: info.primaryMuscle,
     category: info.category,
     imageUrl: info.imageUrl,
+    images: info.images,
     notes: body.notes,
     sets: setsInput.map((s, idx) => ({
       ...s,
@@ -610,4 +617,50 @@ export const getAnalytics = asyncHandler(async (req, res) => {
     totalWorkouts: analytics.totals.totalWorkouts,
   });
   res.status(200).json({ success: true, analytics });
+});
+
+export const getMyWorkoutSummary = asyncHandler(async (req, res) => {
+  const currentUser = req.currentUser!;
+  const query = (req.validatedQuery ?? {}) as { range?: AnalyticsRange };
+  const range = query.range ?? "1m";
+  devLog.enter("getMyWorkoutSummary", {
+    userId: currentUser._id.toString(),
+    range,
+  });
+
+  const streak = evaluateUserStreak(currentUser);
+  const [analytics, recentWorkouts] = await Promise.all([
+    getWorkoutAnalytics(currentUser._id, range),
+    WorkoutLog.find({ userId: currentUser._id, status: "completed" })
+      .sort({ date: -1, createdAt: -1 })
+      .limit(5),
+  ]);
+
+  devLog.exit("getMyWorkoutSummary", {
+    totalWorkouts: analytics.totals.totalWorkouts,
+  });
+
+  res.status(200).json({
+    success: true,
+    user: {
+      userName: currentUser.userName,
+      name: currentUser.name,
+      profilePicture: currentUser.profilePicture,
+      age: computeAgeFromDOB(currentUser.dateOfBirth) ?? currentUser.age,
+      preferences: {
+        unitSystem: currentUser.preferences?.unitSystem ?? "metric",
+        weeklyGoalDays: currentUser.preferences?.weeklyGoalDays ?? 4,
+      },
+    },
+    streak: {
+      current: streak.current,
+      longest: streak.longest,
+      weeklyGoalDays: currentUser.preferences?.weeklyGoalDays ?? 4,
+      currentWeekWorkouts: streak.currentWeekWorkouts,
+      lastWorkoutDate: streak.lastWorkoutDate ?? null,
+      isActive: streak.current > 0,
+    },
+    analytics,
+    recentWorkouts,
+  });
 });

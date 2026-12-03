@@ -12,7 +12,9 @@ import {
 } from "react-native";
 import { Ionicons, FontAwesome } from "@expo/vector-icons";
 
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, router } from "expo-router";
+import ScreenHeader from "@/components/ScreenHeader";
 import { useSocialAuth } from "@/hooks/useSocialAuth";
 import PasswordStrength from "../../components/PasswordStrength";
 import EmailCheck from "../../components/EmailCheck";
@@ -64,10 +66,12 @@ export default function SignUpPage() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-[#1a1a1a]"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <SafeAreaView className="flex-1 bg-[#1a1a1a]">
+      <ScreenHeader title="Create Account" fallbackRoute="/(auth)" />
+      <KeyboardAvoidingView
+        className="flex-1 bg-[#1a1a1a]"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -198,5 +202,6 @@ export default function SignUpPage() {
         </KeyboardAwareScrollView>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

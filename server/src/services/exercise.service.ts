@@ -11,6 +11,7 @@ export interface ResolvedExerciseInfo {
   primaryMuscle?: string;
   category: "compound" | "isolation" | "cardio" | "core";
   imageUrl?: string;
+  images: string[];
 }
 
 /**
@@ -43,6 +44,10 @@ export async function resolveAndValidateExercise(
       primaryMuscle: exercise.primaryMuscle,
       category: exercise.category,
       imageUrl: exercise.imageUrl,
+      images:
+        exercise.images && exercise.images.length > 0
+          ? exercise.images
+          : [exercise.imageUrl],
     };
     devLog.exit("resolveAndValidateExercise", { name: info.exerciseName });
     return info;
@@ -71,6 +76,7 @@ export async function resolveAndValidateExercise(
     primaryMuscle: custom.targetMuscles[0],
     category: "isolation",
     imageUrl: custom.image,
+    images: custom.image ? [custom.image] : [],
   };
   devLog.exit("resolveAndValidateExercise", { name: info.exerciseName });
   return info;

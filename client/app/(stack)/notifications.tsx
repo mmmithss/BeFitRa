@@ -7,9 +7,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useFocusEffect } from "expo-router";
-import { ArrowLeft, Bell, Heart, MessageCircle, Trophy, UserPlus } from "lucide-react-native";
+import { useFocusEffect } from "expo-router";
+import { Bell, Heart, MessageCircle, Trophy, UserPlus } from "lucide-react-native";
 import { notificationApi, useApiClient } from "@/utils/api";
+import ScreenHeader from "@/components/ScreenHeader";
 import type { NotificationItem } from "@/types/api";
 
 export default function NotificationsScreen() {
@@ -53,17 +54,20 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-black">
-      <View className="flex-row items-center justify-between border-b border-neutral-900 px-4 py-3">
-        <TouchableOpacity onPress={() => router.back()} className="p-1">
-          <ArrowLeft size={22} color="#ffffff" />
-        </TouchableOpacity>
-        <Text className="text-lg font-bold text-white">Notifications</Text>
-        <TouchableOpacity onPress={handleMarkAllRead}>
-          <Text className="text-xs font-semibold text-cyan-400">
-            Mark all read
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Notifications"
+        fallbackRoute="/(tabs)"
+        rightSlot={
+          <TouchableOpacity
+            onPress={handleMarkAllRead}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text className="text-xs font-semibold text-cyan-400">
+              Mark all read
+            </Text>
+          </TouchableOpacity>
+        }
+      />
 
       {loading ? (
         <ActivityIndicator className="mt-10" color="#ffffff" />

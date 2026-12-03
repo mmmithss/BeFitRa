@@ -48,6 +48,7 @@ export interface IWorkoutExerciseLog {
   primaryMuscle?: string;
   category?: "compound" | "isolation" | "cardio" | "core";
   imageUrl?: string;
+  images?: string[];
   notes?: string;
   sets: IWorkoutSet[];
 }
@@ -165,6 +166,10 @@ const ExerciseLogSchema = new mongoose.Schema<IWorkoutExerciseLog>(
     imageUrl: {
       type: String,
       trim: true,
+    },
+    images: {
+      type: [String],
+      default: [],
     },
     notes: {
       type: String,

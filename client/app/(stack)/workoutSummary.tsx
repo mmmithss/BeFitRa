@@ -26,6 +26,8 @@ import { useApiClient, workoutApi } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
 import WorkoutTrendChart from "@/components/WorkoutTrendChart";
 import WorkoutShareSticker from "@/components/WorkoutShareSticker";
+import ScreenHeader from "@/components/ScreenHeader";
+import { safeGoBack } from "@/utils/navigation";
 import type { WorkoutLog } from "@/types/api";
 
 export default function WorkoutSummaryScreen() {
@@ -121,6 +123,7 @@ export default function WorkoutSummaryScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-black">
+      <ScreenHeader title="Workout Summary" fallbackRoute="/(tabs)" />
       <ScrollView
         className="flex-1 px-4 pt-4"
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -283,7 +286,7 @@ export default function WorkoutSummaryScreen() {
         </View>
 
         <TouchableOpacity
-          onPress={() => router.replace("/(tabs)")}
+          onPress={() => safeGoBack("/(tabs)")}
           className="mt-6 items-center rounded-full bg-white py-3.5"
         >
           <Text className="text-base font-bold text-black">Done</Text>

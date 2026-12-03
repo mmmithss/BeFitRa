@@ -55,11 +55,13 @@ export const TRACKING_TYPES = [
 export type TrackingType = (typeof TRACKING_TYPES)[number];
 
 export interface IExercise {
+  sourceId?: string;
   name: string;
   slug: string;
   description: string;
   instructions: string[];
   imageUrl: string;
+  images: string[];
   primaryMuscle: MuscleGroup;
   secondaryMuscles: MuscleGroup[];
   equipment: GymEquipment[];
@@ -76,6 +78,10 @@ export interface IExerciseDocument extends IExercise, Document {
 
 const exerciseSchema = new mongoose.Schema<IExerciseDocument>(
   {
+    sourceId: {
+      type: String,
+      trim: true,
+    },
     name: {
       type: String,
       required: true,
@@ -103,6 +109,10 @@ const exerciseSchema = new mongoose.Schema<IExerciseDocument>(
       type: String,
       required: true,
       trim: true,
+    },
+    images: {
+      type: [String],
+      default: [],
     },
     primaryMuscle: {
       type: String,

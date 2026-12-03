@@ -15,6 +15,8 @@ import { router } from "expo-router";
 import { Calendar, Flame, Lock, Ruler, Scale, Timer } from "lucide-react-native";
 import { useApiClient, userApi } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
+import ScreenHeader from "@/components/ScreenHeader";
+import { safeGoBack } from "@/utils/navigation";
 
 function computePreviewAge(dob: Date): number {
   const now = new Date();
@@ -109,7 +111,11 @@ export default function SetupScreen() {
         },
       });
       setCurrentUserState(res.data.user);
-      router.replace("/(tabs)");
+      if (currentUser?.hasCompletedSetup && router.canGoBack()) {
+        safeGoBack("/(tabs)");
+      } else {
+        router.replace("/(tabs)");
+      }
     } catch (e: unknown) {
       setError(
         e instanceof Error ? e.message : "Failed to save setup. Try again."
@@ -119,10 +125,20 @@ export default function SetupScreen() {
     }
   };
 
+  const isEditing = Boolean(currentUser?.hasCompletedSetup);
+
   return (
     <SafeAreaView className="flex-1 bg-black">
+      {(isEditing || router.canGoBack()) && (
+        <ScreenHeader
+          title={isEditing ? "Edit Profile" : "Setup"}
+          fallbackRoute="/(tabs)"
+        />
+      )}
       <ScrollView className="flex-1 px-5 pt-4" contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text className="text-3xl font-bold text-white">Setup Your Training</Text>
+        <Text className="text-3xl font-bold text-white">
+          {isEditing ? "Profile & Training" : "Setup Your Training"}
+        </Text>
         <Text className="mt-1 text-sm text-neutral-400">
           Personalize your weekly streak target, dynamic age, private metrics, and rest timers.
         </Text>

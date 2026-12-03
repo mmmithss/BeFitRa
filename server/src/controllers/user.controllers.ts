@@ -264,3 +264,23 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
     user: serializeUserForOwner(user, postsCount),
   });
 });
+
+export const getCurrentUserStreak = asyncHandler(async (req, res) => {
+  const user = req.currentUser!;
+  devLog.enter("getCurrentUserStreak", { userId: user._id.toString() });
+
+  const streak = evaluateUserStreak(user);
+  devLog.exit("getCurrentUserStreak", { current: streak.current });
+
+  res.status(200).json({
+    success: true,
+    streak: {
+      current: streak.current,
+      longest: streak.longest,
+      weeklyGoalDays: user.preferences?.weeklyGoalDays ?? 4,
+      currentWeekWorkouts: streak.currentWeekWorkouts,
+      lastWorkoutDate: streak.lastWorkoutDate ?? null,
+      isActive: streak.current > 0,
+    },
+  });
+});

@@ -9,10 +9,11 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
-import { router } from "expo-router";
-import { ArrowLeft, Check, Plus, Search, Trash2, X } from "lucide-react-native";
+import { Check, Plus, Search, Trash2, X } from "lucide-react-native";
 import { exerciseApi, routineApi, useApiClient } from "@/utils/api";
+import ScreenHeader from "@/components/ScreenHeader";
+import ExercisePoseImage from "@/components/ExercisePoseImage";
+import { safeGoBack } from "@/utils/navigation";
 import type { Exercise, SetType } from "@/types/api";
 
 interface DraftRoutineExercise {
@@ -102,7 +103,7 @@ export default function CreateRoutineScreen() {
           ),
         })),
       });
-      router.back();
+      safeGoBack("/(tabs)");
     } catch (e: unknown) {
       setError(
         e instanceof Error ? e.message : "Failed to save routine. Try again."
@@ -114,23 +115,23 @@ export default function CreateRoutineScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-black">
-      <View className="flex-row items-center justify-between border-b border-neutral-900 px-4 py-3">
-        <TouchableOpacity onPress={() => router.back()} className="p-1">
-          <ArrowLeft size={22} color="#ffffff" />
-        </TouchableOpacity>
-        <Text className="text-lg font-bold text-white">Make a Routine</Text>
-        <TouchableOpacity
-          onPress={handleSave}
-          disabled={saving}
-          className="rounded-full bg-white px-4 py-1.5"
-        >
-          {saving ? (
-            <ActivityIndicator size="small" color="#000000" />
-          ) : (
-            <Text className="text-sm font-bold text-black">Save</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Make a Routine"
+        fallbackRoute="/(tabs)"
+        rightSlot={
+          <TouchableOpacity
+            onPress={handleSave}
+            disabled={saving}
+            className="rounded-full bg-white px-4 py-1.5"
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color="#000000" />
+            ) : (
+              <Text className="text-sm font-bold text-black">Save</Text>
+            )}
+          </TouchableOpacity>
+        }
+      />
 
       <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: 40 }}>
         <Text className="text-xs font-semibold uppercase text-neutral-400">
@@ -186,10 +187,11 @@ export default function CreateRoutineScreen() {
                 className="rounded-2xl border border-neutral-800 bg-neutral-950 p-3.5"
               >
                 <View className="flex-row items-center gap-3">
-                  <Image
-                    source={{ uri: item.exercise.imageUrl }}
-                    style={{ width: 46, height: 46, borderRadius: 10 }}
-                    contentFit="cover"
+                  <ExercisePoseImage
+                    imageUrl={item.exercise.imageUrl}
+                    images={item.exercise.images}
+                    size={46}
+                    borderRadius={10}
                   />
                   <View className="flex-1">
                     <Text className="text-sm font-bold text-white">
@@ -306,10 +308,12 @@ export default function CreateRoutineScreen() {
                     onPress={() => addExercise(ex)}
                     className="mb-2.5 flex-row items-center gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-3"
                   >
-                    <Image
-                      source={{ uri: ex.imageUrl }}
-                      style={{ width: 48, height: 48, borderRadius: 10 }}
-                      contentFit="cover"
+                    <ExercisePoseImage
+                      imageUrl={ex.imageUrl}
+                      images={ex.images}
+                      size={48}
+                      borderRadius={10}
+                      autoAnimate
                     />
                     <View className="flex-1">
                       <Text className="text-sm font-bold text-white">

@@ -1,7 +1,10 @@
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import { useSignUp } from "@clerk/clerk-expo";
+import ScreenHeader from "@/components/ScreenHeader";
+import { safeGoBack } from "@/utils/navigation";
 
 export default function VerifyEmail() {
   const { email } = useLocalSearchParams();
@@ -35,7 +38,9 @@ export default function VerifyEmail() {
   };
 
   return (
-    <View className="flex-1 bg-[#1a1a1a] justify-center px-6">
+    <SafeAreaView className="flex-1 bg-[#1a1a1a]">
+      <ScreenHeader title="Verify Email" fallbackRoute="/(auth)" />
+      <View className="flex-1 bg-[#1a1a1a] justify-center px-6">
       {/* Title */}
       <Text className="text-white text-2xl font-bold text-center mb-2">
         Verify your email
@@ -48,9 +53,7 @@ export default function VerifyEmail() {
       <View className="flex-row justify-center items-center mb-6">
         <Text className="text-gray-300">{email}</Text>
         <TouchableOpacity
-          onPress={() => {
-            router.back();
-          }}
+          onPress={() => safeGoBack("/(auth)")}
         >
           <Text className="text-blue-400 ml-2 underline">✎</Text>
         </TouchableOpacity>
@@ -83,5 +86,6 @@ export default function VerifyEmail() {
         <Text className="text-white font-semibold">Continue ➝</Text>
       </TouchableOpacity>
     </View>
+    </SafeAreaView>
   );
 }

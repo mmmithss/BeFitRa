@@ -12,20 +12,19 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import { useAudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
+import ExercisePoseImage from "@/components/ExercisePoseImage";
 import {
-  ArrowLeft,
   BellRing,
   Check,
+  ChevronLeft,
   Pause,
   Play,
   Plus,
   Search,
   Settings,
-  Timer,
   Trash2,
   Trophy,
   X,
@@ -38,6 +37,7 @@ import {
   workoutApi,
 } from "@/utils/api";
 import { useWorkoutPreferences } from "@/context/WorkoutPreferencesContext";
+import { safeGoBack } from "@/utils/navigation";
 import RestTimerBar from "@/components/RestTimerBar";
 import type {
   Exercise,
@@ -448,7 +448,7 @@ export default function NewWorkoutScreen() {
         </Text>
         <View className="mt-5 flex-row gap-3">
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => safeGoBack("/(tabs)")}
             className="rounded-full border border-neutral-700 px-5 py-2.5"
           >
             <Text className="font-semibold text-white">Go Back</Text>
@@ -468,11 +468,17 @@ export default function NewWorkoutScreen() {
     <SafeAreaView className="flex-1 bg-black">
       {/* Top Header with Live Elapsed Timer */}
       <View className="flex-row items-center justify-between border-b border-neutral-900 px-4 py-3">
-        <View className="flex-row items-center gap-3">
-          <TouchableOpacity onPress={() => router.back()} className="p-1">
-            <ArrowLeft size={22} color="#ffffff" />
+        <View className="flex-row items-center gap-2 flex-1 min-w-0 pr-2">
+          <TouchableOpacity
+            onPress={() => safeGoBack("/(tabs)")}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            className="h-10 w-10 items-center justify-center rounded-full"
+          >
+            <ChevronLeft size={26} color="#ffffff" />
           </TouchableOpacity>
-          <View>
+          <View className="flex-1 min-w-0">
             <TextInput
               value={title}
               onChangeText={setTitle}
@@ -592,13 +598,12 @@ export default function NewWorkoutScreen() {
                 >
                   <View className="flex-row items-center justify-between">
                     <View className="flex-row items-center gap-3 flex-1 pr-2">
-                      {ex.imageUrl && (
-                        <Image
-                          source={{ uri: ex.imageUrl }}
-                          style={{ width: 40, height: 40, borderRadius: 10 }}
-                          contentFit="cover"
-                        />
-                      )}
+                      <ExercisePoseImage
+                        imageUrl={ex.imageUrl}
+                        images={ex.images}
+                        size={40}
+                        borderRadius={10}
+                      />
                       <View className="flex-1">
                         <Text className="text-base font-bold text-white">
                           {ex.exerciseName}
@@ -813,10 +818,12 @@ export default function NewWorkoutScreen() {
                   onPress={() => handleAddExercise(ex)}
                   className="mb-2.5 flex-row items-center gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-3"
                 >
-                  <Image
-                    source={{ uri: ex.imageUrl }}
-                    style={{ width: 46, height: 46, borderRadius: 10 }}
-                    contentFit="cover"
+                  <ExercisePoseImage
+                    imageUrl={ex.imageUrl}
+                    images={ex.images}
+                    size={46}
+                    borderRadius={10}
+                    autoAnimate
                   />
                   <View className="flex-1">
                     <Text className="text-sm font-bold text-white">

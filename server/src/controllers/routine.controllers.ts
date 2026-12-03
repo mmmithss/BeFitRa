@@ -82,6 +82,7 @@ export const createRoutine = asyncHandler(async (req, res) => {
         primaryMuscle: info.primaryMuscle,
         category: info.category,
         imageUrl: info.imageUrl,
+        images: info.images,
         variation: ex.variation,
         notes: ex.notes,
         targetSets: ex.targetSets,
@@ -148,6 +149,7 @@ export const createRoutineFromLog = asyncHandler(async (req, res) => {
       primaryMuscle: ex.primaryMuscle,
       category: ex.category,
       imageUrl: ex.imageUrl,
+      images: ex.images,
       notes: ex.notes,
       targetSets: ex.sets.map((s) => ({
         type: s.type,
@@ -234,6 +236,7 @@ export const updateRoutine = asyncHandler(async (req, res) => {
           primaryMuscle: info.primaryMuscle,
           category: info.category,
           imageUrl: info.imageUrl,
+          images: info.images,
           variation: ex.variation,
           notes: ex.notes,
           targetSets: ex.targetSets,
