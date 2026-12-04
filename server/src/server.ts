@@ -22,23 +22,21 @@ const app = createApp({ ensureDbConnected });
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
-    if (ENV.NODE_ENV !== "production") {
-      app.listen(ENV.PORT, () => {
-        console.log(`Server running on port ${ENV.PORT} ...`);
-        devLog.info("ServerStartup", {
-          port: ENV.PORT,
-          nodeEnv: ENV.NODE_ENV,
-          devLogging: devLog.enabled,
-        });
+    app.listen(ENV.PORT, () => {
+      console.log(`Server running on port ${ENV.PORT} ...`);
+      devLog.info("ServerStartup", {
+        port: ENV.PORT,
+        nodeEnv: ENV.NODE_ENV,
+        devLogging: devLog.enabled,
       });
-    }
+    });
   } catch (error) {
     console.error("Error in starting the server", error);
     process.exit(1);
   }
 };
 
-if (ENV.NODE_ENV !== "test") {
+if (ENV.NODE_ENV !== "production" && ENV.NODE_ENV !== "test") {
   startServer();
 }
 

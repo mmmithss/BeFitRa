@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import { clerkMiddleware } from "@clerk/express";
 import cors from "cors";
+import type {} from "./types/express.js";
 import userRoutes from "./routes/user.routes.js";
 import exerciseRoutes from "./routes/exercise.routes.js";
 import workoutRoutes from "./routes/workout.routes.js";
